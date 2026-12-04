@@ -3,9 +3,11 @@ padrão)."""
 
 from __future__ import annotations
 
+import asyncio
 import inspect
+from collections.abc import Iterable
 from dataclasses import dataclass, field
-from typing import Any, Callable, Iterable
+from typing import Any, Callable
 
 
 @dataclass
@@ -56,12 +58,12 @@ class TestLab:
         if cases:
             self.add_cases(cases)
 
-    def add(self, case: Callable[..., Any]) -> "TestLab":
+    def add(self, case: Callable[..., Any]) -> TestLab:
         """Adiciona um caso de teste."""
         self.cases.append(case)
         return self
 
-    def add_cases(self, cases: Iterable[Callable[..., Any]]) -> "TestLab":
+    def add_cases(self, cases: Iterable[Callable[..., Any]]) -> TestLab:
         """Adiciona vários casos de teste."""
         self.cases.extend(cases)
         return self
@@ -72,7 +74,10 @@ class TestLab:
         for case in self.cases:
             name = self._case_name(case)
             try:
-                case()
+                result = case()
+                if inspect.isawaitable(result):
+                    # Teste async: roda o loop e aguarda a corrotina.
+                    asyncio.run(result)
             except BaseException as exc:  # nahr: teste pode lançar tudo
                 results.append({"name": name, "ok": False, "error": exc})
             else:

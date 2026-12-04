@@ -73,9 +73,46 @@ def test_discovered_class_cases_pass_through_lab(tmp_path):
     )
 
     cases = discover(root=tmp_path)
-    from pygrit.test_lab.lab import TestLab  # noqa: PLC0415 (evita coleta como teste)
+    from pygrit.test_lab.lab import TestLab
 
     summary = TestLab(cases).run()
 
     assert summary.passed == 1
     assert summary.exit_code == 0
+
+
+def test_async_function_is_actually_awaited(tmp_path):
+    """Um teste async é realmente executado (aguardado), não só 'passado'."""
+    from pygrit.test_lab.lab import TestLab
+
+    out = tmp_path / "side_effect.txt"
+    (tmp_path / "test_async.py").write_text(
+        "import pathlib\n"
+        "async def test_async_side_effect() -> None:\n"
+        f"    pathlib.Path({str(out)!r}).write_text('done')\n",
+        encoding="utf-8",
+    )
+
+    summary = TestLab(discover(root=tmp_path)).run()
+
+    assert summary.passed == 1
+    assert out.exists() and out.read_text() == "done"
+
+
+def test_async_class_method_is_actually_awaited(tmp_path):
+    """Método async de classe de teste é executado e aguardado."""
+    from pygrit.test_lab.lab import TestLab
+
+    out = tmp_path / "side_effect2.txt"
+    (tmp_path / "test_async_cls.py").write_text(
+        "import pathlib\n"
+        "class TestAsync:\n"
+        "    async def test_ok(self) -> None:\n"
+        f"        pathlib.Path({str(out)!r}).write_text('done')\n",
+        encoding="utf-8",
+    )
+
+    summary = TestLab(discover(root=tmp_path)).run()
+
+    assert summary.passed == 1
+    assert out.exists() and out.read_text() == "done"

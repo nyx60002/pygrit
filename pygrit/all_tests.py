@@ -20,7 +20,6 @@ import sys
 from collections.abc import Callable
 from pathlib import Path
 
-
 # --------------------------------------------------------------------------- #
 # Constantes
 # --------------------------------------------------------------------------- #
@@ -43,11 +42,12 @@ def _import_module(path: Path):
     return module
 
 
-def _class_case(cls: type, method_name: str) -> Callable[[], None]:
+def _class_case(cls: type, method_name: str) -> Callable[[], object]:
     """Cria um caso executável para um método de instância: instancia a classe
-    e chama o método. O nome fica ``Classe.metodo`` para o relatório."""
-    def case() -> None:
-        getattr(cls(), method_name)()
+    e chama o método (devolvendo o resultado, para o lab aguardar se for async).
+    O nome fica ``Classe.metodo`` para o relatório."""
+    def case():
+        return getattr(cls(), method_name)()
     case.__name__ = f"{cls.__name__}.{method_name}"
     case.__qualname__ = case.__name__
     return case
