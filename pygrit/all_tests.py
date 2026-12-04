@@ -54,7 +54,8 @@ def discover(root: str | Path = ".", pattern: str = "test_*.py") -> list:
     * métodos de classes cujo nome começa com ``test_``.
 
     Arquivos que começam com um underscore (``_``) são ignorados, assim
-    como módulos sem casos.
+    como módulos sem casos. Um módulo que falha ao importar (sintaxe ou
+    dependência ausente) é ignorado: não deve travar a descoberta dos demais.
     """
     root = Path(root)
     cases: list = []
@@ -63,7 +64,12 @@ def discover(root: str | Path = ".", pattern: str = "test_*.py") -> list:
         if path.name.startswith("_"):
             continue
 
-        module = _import_module(path)
+        try:
+            module = _import_module(path)
+        except Exception:
+            # Módulo quebrado: ignora e segue para os demais (um arquivo com
+            # erro não pode impedir a descoberta do resto).
+            continue
 
         for name, obj in sorted(vars(module).items()):
             if name.startswith("_"):

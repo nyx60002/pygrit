@@ -27,3 +27,20 @@ def test_ignores_non_test_modules(tmp_path):
     cases = discover(root=tmp_path)
 
     assert len(cases) == 0
+
+
+def test_skips_broken_module_but_still_discovers_valid_ones(tmp_path):
+    """Um módulo que falha ao importar (sintaxe/dependência) não deve travar
+    a descoberta: os testes válidos de outros arquivos são encontrados."""
+    (tmp_path / "test_good.py").write_text(
+        "def test_ok() -> None:\n    assert True\n", encoding="utf-8"
+    )
+    (tmp_path / "test_broken.py").write_text(
+        "import modulo_inexistente_xyz\n", encoding="utf-8"
+    )
+
+    cases = discover(root=tmp_path)
+
+    names = [c.__name__ for c in cases]
+    assert "test_ok" in names
+    assert len(cases) == 1
