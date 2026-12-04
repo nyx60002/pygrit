@@ -44,3 +44,38 @@ def test_skips_broken_module_but_still_discovers_valid_ones(tmp_path):
     names = [c.__name__ for c in cases]
     assert "test_ok" in names
     assert len(cases) == 1
+
+
+def test_discovers_class_methods(tmp_path):
+    """Métodos de classes ``test_*`` são descobertos como casos próprios,
+    nomeados ``Classe.metodo`` (conforme README/docstring)."""
+    (tmp_path / "test_cls.py").write_text(
+        "class TestStuff:\n"
+        "    def test_one(self) -> None:\n"
+        "        assert True\n"
+        "    def test_two(self) -> None:\n"
+        "        assert True\n",
+        encoding="utf-8",
+    )
+
+    cases = discover(root=tmp_path)
+
+    assert sorted(c.__name__ for c in cases) == ["TestStuff.test_one", "TestStuff.test_two"]
+
+
+def test_discovered_class_cases_pass_through_lab(tmp_path):
+    """O caso descoberto de uma classe de teste é executável no TestLab."""
+    (tmp_path / "test_cls.py").write_text(
+        "class TestStuff:\n"
+        "    def test_ok(self) -> None:\n"
+        "        assert True\n",
+        encoding="utf-8",
+    )
+
+    cases = discover(root=tmp_path)
+    from pygrit.test_lab.lab import TestLab  # noqa: PLC0415 (evita coleta como teste)
+
+    summary = TestLab(cases).run()
+
+    assert summary.passed == 1
+    assert summary.exit_code == 0

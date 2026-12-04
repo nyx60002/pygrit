@@ -17,6 +17,7 @@ from __future__ import annotations
 import importlib.util
 import inspect
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
 
@@ -42,6 +43,16 @@ def _import_module(path: Path):
     return module
 
 
+def _class_case(cls: type, method_name: str) -> Callable[[], None]:
+    """Cria um caso executável para um método de instância: instancia a classe
+    e chama o método. O nome fica ``Classe.metodo`` para o relatório."""
+    def case() -> None:
+        getattr(cls(), method_name)()
+    case.__name__ = f"{cls.__name__}.{method_name}"
+    case.__qualname__ = case.__name__
+    return case
+
+
 # --------------------------------------------------------------------------- #
 # API pública
 # --------------------------------------------------------------------------- #
@@ -51,7 +62,8 @@ def discover(root: str | Path = ".", pattern: str = "test_*.py") -> list:
     Retorna uma lista de *callables* coletados de:
 
     * funções e métodos cujo nome começa com ``test_``;
-    * métodos de classes cujo nome começa com ``test_``.
+    * métodos de classes cujo nome começa com ``test_`` (cada um vira um
+      caso próprio, instanciando a classe).
 
     Arquivos que começam com um underscore (``_``) são ignorados, assim
     como módulos sem casos. Um módulo que falha ao importar (sintaxe ou
@@ -77,5 +89,12 @@ def discover(root: str | Path = ".", pattern: str = "test_*.py") -> list:
 
             if inspect.isfunction(obj) and name.startswith(TEST_METHOD_PREFIX):
                 cases.append(obj)
+            elif inspect.isclass(obj) and obj.__module__ == module.__name__:
+                for meth_name in sorted(vars(obj)):
+                    if (
+                        meth_name.startswith(TEST_METHOD_PREFIX)
+                        and callable(getattr(obj, meth_name))
+                    ):
+                        cases.append(_class_case(obj, meth_name))
 
     return cases
