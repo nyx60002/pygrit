@@ -116,3 +116,73 @@ def test_async_class_method_is_actually_awaited(tmp_path):
 
     assert summary.passed == 1
     assert out.exists() and out.read_text() == "done"
+
+
+def test_class_setUp_teardown_run_per_test(tmp_path):
+    """setUp/tearDown rodam em volta de CADA teste, na ordem certa."""
+    from pygrit.test_lab.lab import TestLab
+
+    log = tmp_path / "hooks.log"
+    (tmp_path / "test_hooks.py").write_text(
+        "class T:\n"
+        "    def setUp(self):\n"
+        f"        open({str(log)!r}, 'a').write('setUp;')\n"
+        "    def test_a(self):\n"
+        f"        open({str(log)!r}, 'a').write('a;')\n"
+        "    def test_b(self):\n"
+        f"        open({str(log)!r}, 'a').write('b;')\n"
+        "    def tearDown(self):\n"
+        f"        open({str(log)!r}, 'a').write('tearDown;')\n",
+        encoding="utf-8",
+    )
+
+    summary = TestLab(discover(root=tmp_path)).run()
+
+    assert summary.passed == 2
+    assert log.read_text() == "setUp;a;tearDown;setUp;b;tearDown;"
+
+
+def test_class_teardown_runs_even_when_test_fails(tmp_path):
+    """tearDown roda mesmo se o teste levantar (limpeza garantida)."""
+    from pygrit.test_lab.lab import TestLab
+
+    log = tmp_path / "hooks.log"
+    (tmp_path / "test_hooks2.py").write_text(
+        "class T:\n"
+        "    def setUp(self):\n"
+        f"        open({str(log)!r}, 'a').write('setUp;')\n"
+        "    def test_boom(self):\n"
+        "        assert False\n"
+        "    def tearDown(self):\n"
+        f"        open({str(log)!r}, 'a').write('tearDown;')\n",
+        encoding="utf-8",
+    )
+
+    summary = TestLab(discover(root=tmp_path)).run()
+
+    assert summary.failed == 1
+    assert log.read_text() == "setUp;tearDown;"
+
+
+def test_async_test_with_sync_hooks(tmp_path):
+    """Método async de classe com setUp/tearDown sync funciona na ordem certa."""
+    from pygrit.test_lab.lab import TestLab
+
+    log = tmp_path / "hooks.log"
+    (tmp_path / "test_hooks3.py").write_text(
+        "import asyncio\n"
+        "class T:\n"
+        "    def setUp(self):\n"
+        f"        open({str(log)!r}, 'a').write('setUp;')\n"
+        "    async def test_async(self):\n"
+        "        await asyncio.sleep(0)\n"
+        f"        open({str(log)!r}, 'a').write('test;')\n"
+        "    def tearDown(self):\n"
+        f"        open({str(log)!r}, 'a').write('tearDown;')\n",
+        encoding="utf-8",
+    )
+
+    summary = TestLab(discover(root=tmp_path)).run()
+
+    assert summary.passed == 1
+    assert log.read_text() == "setUp;test;tearDown;"

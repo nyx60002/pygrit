@@ -42,12 +42,48 @@ def _import_module(path: Path):
     return module
 
 
+async def _maybe_await(value: object) -> object:
+    if inspect.isawaitable(value):
+        return await value
+    return value
+
+
 def _class_case(cls: type, method_name: str) -> Callable[[], object]:
-    """Cria um caso executável para um método de instância: instancia a classe
-    e chama o método (devolvendo o resultado, para o lab aguardar se for async).
-    O nome fica ``Classe.metodo`` para o relatório."""
-    def case():
-        return getattr(cls(), method_name)()
+    """Cria um caso executável para um método de instância: instancia a classe,
+    chama setUp (se existir), o método e tearDown (se existir, garantindo que
+    roda mesmo se o teste falhar). Suporta hooks async. Nome: ``Classe.metodo``."""
+    test = getattr(cls, method_name)
+    setUp = getattr(cls, "setUp", None)
+    tearDown = getattr(cls, "tearDown", None)
+    needs_loop = (
+        inspect.iscoroutinefunction(test)
+        or (setUp is not None and inspect.iscoroutinefunction(setUp))
+        or (tearDown is not None and inspect.iscoroutinefunction(tearDown))
+    )
+
+    if needs_loop:
+        async def case_async() -> object:
+            instance = cls()
+            try:
+                if setUp is not None:
+                    await _maybe_await(instance.setUp())
+                return await _maybe_await(getattr(instance, method_name)())
+            finally:
+                if tearDown is not None:
+                    await _maybe_await(instance.tearDown())
+        case = case_async
+    else:
+        def case_sync() -> object:
+            instance = cls()
+            try:
+                if setUp is not None:
+                    setUp(instance)
+                return getattr(instance, method_name)()
+            finally:
+                if tearDown is not None:
+                    tearDown(instance)
+        case = case_sync
+
     case.__name__ = f"{cls.__name__}.{method_name}"
     case.__qualname__ = case.__name__
     return case
