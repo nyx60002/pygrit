@@ -69,7 +69,12 @@ class TestLab:
         return self
 
     def run(self) -> Summary:
-        """Executa todos os casos e retorna o resumo."""
+        """Executa todos os casos e retorna o resumo.
+
+        Exceções comuns de um caso contam como falha e aparecem em
+        ``Summary.failures``. ``KeyboardInterrupt`` e ``SystemExit`` são
+        propagados: eles significam "pare o processo", não "este teste falhou".
+        """
         results = []
         for case in self.cases:
             name = self._case_name(case)
@@ -78,6 +83,12 @@ class TestLab:
                 if inspect.isawaitable(result):
                     # Teste async: roda o loop e aguarda a corrotina.
                     asyncio.run(result)
+            except (KeyboardInterrupt, SystemExit):
+                # Interromper a suíte (Ctrl-C) e sair explicitamente do processo
+                # (``sys.exit``) não são falhas de teste: propagam para quem
+                # chamou ``run()`` (issue #11). Antes, ambos eram engolidos e
+                # viravam "1 failed", o que impedia parar uma suíte travada.
+                raise
             except BaseException as exc:  # nahr: teste pode lançar tudo
                 results.append({"name": name, "ok": False, "error": exc})
             else:
