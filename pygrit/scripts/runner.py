@@ -9,6 +9,7 @@ Sem dependências: apenas os módulos ``pygrit`` (próprios) + stdlib.
 
 from __future__ import annotations
 
+import argparse
 import sys
 from pathlib import Path
 
@@ -16,9 +17,28 @@ from pygrit.all_tests import discover
 from pygrit.test_lab.lab import Summary, TestLab
 
 
+def _build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="pygrit",
+        description="Descobre e executa casos de teste em módulos test_*.py.",
+    )
+    parser.add_argument(
+        "root",
+        nargs="?",
+        default=".",
+        help="Diretório raiz para descoberta de testes (padrão: .)",
+    )
+    return parser
+
+
 def main(argv: list[str] | None = None) -> int:
-    args = list(sys.argv[1:] if argv is None else argv)
-    root = Path(args[0]) if args else Path(".")
+    raw_args = list(sys.argv[1:] if argv is None else argv)
+    try:
+        parsed = _build_parser().parse_args(raw_args)
+    except SystemExit as exc:
+        return exc.code if isinstance(exc.code, int) else 2
+
+    root = Path(parsed.root)
     cases = discover(root=root)
 
     lab = TestLab(cases)

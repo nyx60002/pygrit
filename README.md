@@ -27,7 +27,7 @@ pygrit                       # roda o test-lab do projeto atual
 2. `pygrit.test_lab.TestLab` recebe esses casos e os executa, retornando um
    `Summary` (`.passed`, `.failed`, `.failures`, `.exit_code`).
 3. `pygrit.scripts.runner` é o CLI: imprime o resumo e sai com
-   `0` (tudo passou) ou `1` ( algum falhou).
+   `0` (tudo passou), `1` (algum falhou) ou `2` (argumentos inválidos ou extras).
 
 ```python
 from pygrit.all_tests import discover
