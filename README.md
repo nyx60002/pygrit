@@ -11,6 +11,19 @@ pygrit                    # roda todos os testes em "."
 pygrit caminho/testes     # roda os testes em um diretório
 ```
 
+Códigos de saída:
+
+| Código | Significado |
+| --- | --- |
+| `0` | todos os casos passaram |
+| `1` | pelo menos um caso falhou |
+| `2` | uso inválido: flag desconhecida, mais de um argumento, ou um `root` que não é diretório |
+
+O código `2` existe para que um erro de digitação não pareça um CI verde: antes,
+`pygrit --bogus` rodava zero testes e saía com `0`. O `root` continua sendo um
+único argumento posicional opcional, então `pygrit` e `pygrit caminho/testes`
+seguem funcionando como antes.
+
 ## Instalação (desenvolvimento)
 
 ```bash
