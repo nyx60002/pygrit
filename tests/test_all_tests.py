@@ -232,3 +232,24 @@ def test_async_test_with_sync_hooks(tmp_path):
 
     assert summary.passed == 1
     assert log.read_text() == "setUp;test;tearDown;"
+
+
+def test_skips_test_class_requiring_constructor_args(tmp_path):
+    target = tmp_path / "test_needs_args.py"
+    target.write_text(
+        "class NeedsArgs:\n"
+        "    def __init__(self, value):\n"
+        "        self.value = value\n"
+        "    def test_ok(self):\n"
+        "        assert True\n",
+        encoding="utf-8",
+    )
+
+    skipped: list[tuple] = []
+    cases = discover(tmp_path, on_skip=lambda p, e: skipped.append((p, e)))
+
+    assert cases == []
+    assert len(skipped) == 1
+    assert skipped[0][0] == target
+    assert "NeedsArgs" in str(skipped[0][1])
+    assert "__init__" in str(skipped[0][1])

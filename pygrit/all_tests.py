@@ -48,6 +48,23 @@ async def _maybe_await(value: object) -> object:
     return value
 
 
+def _requires_init_args(cls: type) -> bool:
+    try:
+        sig = inspect.signature(cls)
+    except (TypeError, ValueError):
+        return False
+    return any(
+        p.default is inspect.Parameter.empty
+        and p.kind
+        in (
+            inspect.Parameter.POSITIONAL_ONLY,
+            inspect.Parameter.POSITIONAL_OR_KEYWORD,
+            inspect.Parameter.KEYWORD_ONLY,
+        )
+        for p in sig.parameters.values()
+    )
+
+
 def _class_case(cls: type, method_name: str) -> Callable[[], object]:
     """Cria um caso executável para um método de instância: instancia a classe,
     chama setUp (se existir), o método e tearDown (se existir, garantindo que
@@ -139,11 +156,24 @@ def discover(
             ):
                 cases.append(obj)
             elif inspect.isclass(obj) and obj.__module__ == module.__name__:
-                for meth_name in sorted(vars(obj)):
-                    if (
-                        meth_name.startswith(TEST_METHOD_PREFIX)
-                        and callable(getattr(obj, meth_name))
-                    ):
-                        cases.append(_class_case(obj, meth_name))
+                test_methods = [
+                    meth_name
+                    for meth_name in sorted(vars(obj))
+                    if meth_name.startswith(TEST_METHOD_PREFIX)
+                    and callable(getattr(obj, meth_name))
+                ]
+                if not test_methods:
+                    continue
+                if _requires_init_args(obj):
+                    if on_skip is not None:
+                        on_skip(
+                            path,
+                            TypeError(
+                                f"Classe {obj.__name__} requer argumentos no construtor (__init__) e foi ignorada."
+                            ),
+                        )
+                    continue
+                for meth_name in test_methods:
+                    cases.append(_class_case(obj, meth_name))
 
     return cases
