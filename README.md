@@ -67,6 +67,17 @@ pygrit                       # roda o test-lab do projeto atual
    Casos `async` são aguardados mesmo quando `run()` é chamado de dentro de um
    loop já ativo (Jupyter, ASGI): a corrotina roda em uma thread separada com
    loop próprio, então o loop do chamador não é tocado (issue #15).
+
+   Cada caso pode ter um **timeout** (segundos). Configure com
+   `TestLab(cases, timeout=…)` ou com a variável de ambiente `PYGRIT_TIMEOUT`;
+   sem isso não há limite, mantendo o comportamento histórico. Um caso que
+   estoura o limite vira `TestTimeoutError` com o nome do teste e o limite na
+   mensagem, e o run continua no caso seguinte (issue #9).
+
+   ```python
+   lab = TestLab(cases, timeout=5)
+   summary = lab.run()   # caso travado vira falha, não trava o processo
+   ```
 3. `pygrit.scripts.runner` é o CLI: imprime o resumo e sai com
    `0` (tudo passou) ou `1` ( algum falhou).
 
