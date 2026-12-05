@@ -51,13 +51,33 @@ pygrit                       # roda o test-lab do projeto atual
    nem `on_skip` era chamado (issue #19).
 2. `pygrit.test_lab.TestLab` recebe esses casos e os executa, retornando um
    `Summary` (`.passed`, `.failed`, `.failures`, `.exit_code`).
-
    Exceções comuns de um caso contam como falha. `KeyboardInterrupt` (Ctrl-C) e
    `SystemExit` (`sys.exit` dentro de um teste) **propagam** por `run()` — eles
    significam "pare o processo", não "este teste falhou". Antes ambos eram
    engolidos e viravam `1 failed`, o que impedia interromper uma suíte travada
    (issue #11). No CLI, um `sys.exit(2)` em um teste portanto encerra o `pygrit`
    com código `2`, preservando a intenção do autor do teste.
+
+   `Summary` tem um contrato explícito: apenas `results` é entrada. `passed`,
+   `failed` e `failures` são derivados e não podem ser passados ao construtor
+   (isso levanta `TypeError`); antes a assinatura os aceitava e os zerava em
+   silêncio. Um item de `results` sem a chave `ok` levanta `ValueError` com a
+   posição inválida (issue #16).
+
+   Casos `async` são aguardados mesmo quando `run()` é chamado de dentro de um
+   loop já ativo (Jupyter, ASGI): a corrotina roda em uma thread separada com
+   loop próprio, então o loop do chamador não é tocado (issue #15).
+
+   Cada caso pode ter um **timeout** (segundos). Configure com
+   `TestLab(cases, timeout=…)` ou com a variável de ambiente `PYGRIT_TIMEOUT`;
+   sem isso não há limite, mantendo o comportamento histórico. Um caso que
+   estoura o limite vira `TestTimeoutError` com o nome do teste e o limite na
+   mensagem, e o run continua no caso seguinte (issue #9).
+
+   ```python
+   lab = TestLab(cases, timeout=5)
+   summary = lab.run()   # caso travado vira falha, não trava o processo
+   ```
 3. `pygrit.scripts.runner` é o CLI: imprime o resumo e sai com
    `0` (tudo passou) ou `1` ( algum falhou).
 
