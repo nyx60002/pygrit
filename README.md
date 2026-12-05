@@ -26,6 +26,9 @@ pygrit                       # roda o test-lab do projeto atual
    `test_`). Zero dependências — usa apenas a biblioteca padrão.
 2. `pygrit.test_lab.TestLab` recebe esses casos e os executa, retornando um
    `Summary` (`.passed`, `.failed`, `.failures`, `.exit_code`).
+   Casos `async` são aguardados mesmo quando `run()` é chamado de dentro de um
+   loop já ativo (Jupyter, ASGI): a corrotina roda em uma thread separada com
+   loop próprio, então o loop do chamador não é tocado (issue #15).
 3. `pygrit.scripts.runner` é o CLI: imprime o resumo e sai com
    `0` (tudo passou) ou `1` ( algum falhou).
 

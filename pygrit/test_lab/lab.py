@@ -5,9 +5,44 @@ from __future__ import annotations
 
 import asyncio
 import inspect
+import threading
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from typing import Any, Callable
+
+
+def _await_coroutine(coro: Any) -> Any:
+    """Aguarda ``coro`` a partir de código síncrono.
+
+    ``asyncio.run()`` levanta ``RuntimeError`` quando já existe um loop ativo
+    (Jupyter, ASGI, qualquer framework async), e a corrotina nunca era
+    aguardada — o caso virava "1 failed" com ``RuntimeWarning`` de corrotina
+    não aguardada (issue #15).
+
+    Estratégia: sem loop ativo, ``asyncio.run()`` como antes; com loop ativo, a
+    corrotina roda em uma thread separada com loop próprio, então o loop de
+    quem chamou não é tocado.
+    """
+    try:
+        asyncio.get_running_loop()
+    except RuntimeError:
+        return asyncio.run(coro)
+
+    outcome: list[Any] = []
+    error: list[BaseException] = []
+
+    def worker() -> None:
+        try:
+            outcome.append(asyncio.run(coro))
+        except BaseException as exc:  # noqa: BLE001 - repassado ao chamador
+            error.append(exc)
+
+    thread = threading.Thread(target=worker, name="pygrit-await", daemon=True)
+    thread.start()
+    thread.join()
+    if error:
+        raise error[0]
+    return outcome[0] if outcome else None
 
 
 @dataclass
@@ -76,8 +111,9 @@ class TestLab:
             try:
                 result = case()
                 if inspect.isawaitable(result):
-                    # Teste async: roda o loop e aguarda a corrotina.
-                    asyncio.run(result)
+                    # Teste async: aguarda a corrotina (inclusive dentro de um
+                    # loop já ativo, ver ``_await_coroutine``).
+                    _await_coroutine(result)
             except BaseException as exc:  # nahr: teste pode lançar tudo
                 results.append({"name": name, "ok": False, "error": exc})
             else:
