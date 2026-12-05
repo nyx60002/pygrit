@@ -26,6 +26,17 @@ pygrit                       # roda o test-lab do projeto atual
    `test_`). Zero dependências — usa apenas a biblioteca padrão.
 2. `pygrit.test_lab.TestLab` recebe esses casos e os executa, retornando um
    `Summary` (`.passed`, `.failed`, `.failures`, `.exit_code`).
+   Cada caso pode ter um **timeout** (segundos). Configure com
+   `TestLab(cases, timeout=…)` ou com a variável de ambiente `PYGRIT_TIMEOUT`;
+   sem isso não há limite, mantendo o comportamento histórico. Um caso que
+   estoura o limite vira `TestTimeoutError` com o nome do teste e o limite na
+   mensagem, e o run continua no caso seguinte (issue #9).
+
+   ```python
+   lab = TestLab(cases, timeout=5)
+   summary = lab.run()   # caso travado vira falha, não trava o processo
+   ```
+
 3. `pygrit.scripts.runner` é o CLI: imprime o resumo e sai com
    `0` (tudo passou) ou `1` ( algum falhou).
 
