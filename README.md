@@ -11,6 +11,19 @@ pygrit                    # roda todos os testes em "."
 pygrit caminho/testes     # roda os testes em um diretório
 ```
 
+Códigos de saída:
+
+| Código | Significado |
+| --- | --- |
+| `0` | todos os casos passaram |
+| `1` | pelo menos um caso falhou |
+| `2` | uso inválido: flag desconhecida, mais de um argumento, ou um `root` que não é diretório |
+
+O código `2` existe para que um erro de digitação não pareça um CI verde: antes,
+`pygrit --bogus` rodava zero testes e saía com `0`. O `root` continua sendo um
+único argumento posicional opcional, então `pygrit` e `pygrit caminho/testes`
+seguem funcionando como antes.
+
 ## Instalação (desenvolvimento)
 
 ```bash
@@ -24,6 +37,18 @@ pygrit                       # roda o test-lab do projeto atual
 1. `pygrit.all_tests.discover(root)` percorre um diretório e coleta callables
    de módulos `test_*.py` (funções e métodos de classe começando com
    `test_`). Zero dependências — usa apenas a biblioteca padrão.
+
+   O contrato de `root` é explícito:
+
+   | `root` | Comportamento |
+   | --- | --- |
+   | diretório | percorre com `rglob(pattern)` e ignora arquivos `_*.py` |
+   | arquivo `.py` | importa só esse arquivo e devolve os casos dele |
+   | caminho inexistente | levanta `FileNotFoundError` |
+   | outro tipo de arquivo | levanta `ValueError` |
+
+   Antes, um arquivo era aceito pela assinatura e devolvia `[]` em silêncio —
+   nem `on_skip` era chamado (issue #19).
 2. `pygrit.test_lab.TestLab` recebe esses casos e os executa, retornando um
    `Summary` (`.passed`, `.failed`, `.failures`, `.exit_code`).
 3. `pygrit.scripts.runner` é o CLI: imprime o resumo e sai com

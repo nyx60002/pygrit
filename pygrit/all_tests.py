@@ -97,7 +97,7 @@ def discover(
     pattern: str = "test_*.py",
     on_skip: Callable[[Path, BaseException], None] | None = None,
 ) -> list:
-    """Descobre casos de teste num diretório.
+    """Descobre casos de teste num diretório ou em um único arquivo.
 
     Retorna uma lista de *callables* coletados de:
 
@@ -108,13 +108,34 @@ def discover(
     Arquivos que começam com um underscore (``_``) são ignorados, assim
     como módulos sem casos. Um módulo que falha ao importar (sintaxe ou
     dependência ausente) é ignorado: não deve travar a descoberta dos demais.
+    ``root`` pode ser um diretório — percorrido com ``rglob(pattern)`` — ou um
+    arquivo ``.py``, que é importado diretamente. Antes (issue #19) um arquivo
+    era aceito pela assinatura e devolvia ``[]`` em silêncio, sem chamar
+    ``on_skip``. Um ``root`` inexistente levanta ``FileNotFoundError``; um
+    ``root`` que não é diretório nem arquivo ``.py`` levanta ``ValueError``.
     Quando ``on_skip`` é fornecido, recebe ``(path, exc)`` para cada módulo
     ignorado, permitindo relatar falhas de importação sem alterar a descoberta.
     """
     root = Path(root)
+    if root.is_file():
+        if root.suffix != ".py":
+            raise ValueError(
+                f"arquivo de descoberta precisa terminar em .py: {root}"
+            )
+        candidates = [root]
+    elif root.is_dir():
+        candidates = sorted(root.rglob(pattern))
+    elif not root.exists():
+        raise FileNotFoundError(f"raiz de descoberta não existe: {root}")
+    else:
+        raise ValueError(
+            "raiz de descoberta precisa ser um diretório ou um arquivo .py: "
+            f"{root}"
+        )
+
     cases: list = []
 
-    for path in sorted(root.rglob(pattern)):
+    for path in candidates:
         if path.name.startswith("_"):
             continue
 
