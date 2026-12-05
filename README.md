@@ -25,7 +25,10 @@ pygrit                       # roda o test-lab do projeto atual
    de módulos `test_*.py` (funções e métodos de classe começando com
    `test_`). Zero dependências — usa apenas a biblioteca padrão.
 2. `pygrit.test_lab.TestLab` recebe esses casos e os executa, retornando um
-   `Summary` (`.passed`, `.failed`, `.failures`, `.exit_code`).
+   `Summary` (`.passed`, `.failed`, `.failures`, `.exit_code`). Quando
+   `results` não está vazio, `Summary` recalcula os contadores a partir de
+   `results` (exigindo a chave `"ok"` em cada item); quando `results=[]`,
+   preserva `passed`, `failed` e `failures` fornecidos pelo chamador.
 3. `pygrit.scripts.runner` é o CLI: imprime o resumo e sai com
    `0` (tudo passou) ou `1` ( algum falhou).
 

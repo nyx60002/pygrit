@@ -76,3 +76,18 @@ def test_ignores_non_test_modules(tmp_path):
     cases = discover(root=tmp_path)
 
     assert len(cases) == 0
+
+
+def test_summary_preserves_caller_fields_when_results_empty():
+    import pytest
+    from pygrit.test_lab.lab import Failure, Summary
+
+    err = AssertionError("boom")
+    s = Summary([], passed=5, failed=1, failures=[Failure("case_x", err)])
+    assert s.passed == 5
+    assert s.failed == 1
+    assert len(s.failures) == 1
+    assert s.exit_code == 1
+
+    with pytest.raises(ValueError, match="ok"):
+        Summary([{"name": "bad"}])

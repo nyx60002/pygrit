@@ -28,6 +28,11 @@ class Summary:
     failures: list[Failure] = field(default_factory=list)
 
     def __post_init__(self) -> None:
+        if not self.results:
+            return
+        for r in self.results:
+            if "ok" not in r:
+                raise ValueError("Cada item de results deve conter a chave 'ok'.")
         self.passed = sum(1 for r in self.results if r["ok"])
         self.failed = sum(1 for r in self.results if not r["ok"])
         self.failures = [
