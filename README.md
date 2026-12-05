@@ -26,6 +26,12 @@ pygrit                       # roda o test-lab do projeto atual
    `test_`). Zero dependências — usa apenas a biblioteca padrão.
 2. `pygrit.test_lab.TestLab` recebe esses casos e os executa, retornando um
    `Summary` (`.passed`, `.failed`, `.failures`, `.exit_code`).
+   `Summary` tem um contrato explícito: apenas `results` é entrada. `passed`,
+   `failed` e `failures` são derivados e não podem ser passados ao construtor
+   (isso levanta `TypeError`); antes a assinatura os aceitava e os zerava em
+   silêncio. Um item de `results` sem a chave `ok` levanta `ValueError` com a
+   posição inválida (issue #16).
+
 3. `pygrit.scripts.runner` é o CLI: imprime o resumo e sai com
    `0` (tudo passou) ou `1` ( algum falhou).
 

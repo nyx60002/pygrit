@@ -20,14 +20,27 @@ class Failure:
 
 @dataclass
 class Summary:
-    """Resumo do resultado da execução."""
+    """Resumo do resultado da execução.
+
+    Só ``results`` é entrada. ``passed``, ``failed`` e ``failures`` são
+    derivados dele e não podem ser passados ao construtor: antes a assinatura
+    aceitava esses campos e ``__post_init__`` os sobrescrevia, então
+    ``Summary([], passed=5).passed`` era ``0`` — uma API que prometia algo que
+    não fazia (issue #16). Tentar passá-los agora levanta ``TypeError``.
+    """
 
     results: list[dict]
-    passed: int = 0
-    failed: int = 0
-    failures: list[Failure] = field(default_factory=list)
+    passed: int = field(init=False, default=0)
+    failed: int = field(init=False, default=0)
+    failures: list[Failure] = field(init=False, default_factory=list)
 
     def __post_init__(self) -> None:
+        missing = [i for i, result in enumerate(self.results) if "ok" not in result]
+        if missing:
+            raise ValueError(
+                "cada item de results precisa da chave 'ok'; posições inválidas: "
+                f"{missing}"
+            )
         self.passed = sum(1 for r in self.results if r["ok"])
         self.failed = sum(1 for r in self.results if not r["ok"])
         self.failures = [
