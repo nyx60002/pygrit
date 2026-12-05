@@ -65,6 +65,16 @@ pygrit/
 - `feature` — nova funcionalidade bem delimitada.
 - `security` — possível vulnerabilidade; acesse primeiro com conta privada.
 
-Veja aqui um `good first issue` para começar:
+Veja aqui duas `good first issue` abertas para começar:
 
-1. [`good first issue`](#good-first-issue) — ... *preencher* (issue aberta).
+1. [#2 — Adicione um teste de fronteira ao runner](https://github.com/nyx60002/pygrit/issues/2)
+   — novo teste em `tests/` cobrindo um `test_*.py` com várias funções
+   (incluindo uma que falha) e validando os passos/falhas e o `exit_code`
+   reportados por `pygrit.scripts.runner`. Nenhuma mudança de API.
+2. [#9 — Timeouts para testes](https://github.com/nyx60002/pygrit/issues/9)
+   — limite de tempo por caso, para que um teste travado não pendure o
+   harness inteiro.
+
+O console script instalado é `pygrit = pygrit.scripts.runner:main`
+(ver `pyproject.toml`), então `pygrit` e `python -m pygrit.scripts.runner`
+executam o mesmo CLI.
